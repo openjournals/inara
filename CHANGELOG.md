@@ -2,6 +2,17 @@
 
 `Inara` uses [SemVer][] (semantic versioning).
 
+## Inara v1.4.0
+
+Released 2026-12-01.
+
+- Credit reviewers by name and ORCID. Reviewers from the review issue
+  decide who is listed; `reviewers` entries in the paper's frontmatter
+  add a name and ORCID, matched on the reviewer's `github` handle. See
+  `docs/reviewers.md`.
+
+- Regenerate golden test files for `pandoc/latex:3.6.4`.
+
 ## Inara v1.3.1
 
 Released 2026-06-10.
