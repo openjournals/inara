@@ -2,6 +2,33 @@
 
 `Inara` uses [SemVer][] (semantic versioning).
 
+## Inara v1.3.1
+
+Released 2026-06-10.
+
+- Add configuration for RSECon26
+
+## Inara v1.3.0
+
+Released 2026-01-18.
+
+- Switch to `pandoc/latex:3.6.4`.
+
+- Use pandoc's partials for common code in LaTeX templates.
+
+## Inara v1.2.0
+
+Released 2025-10-11.
+
+- Force `tlmgr` to use 2024 packages. (Agah)
+
+- Update example documentation with build workflow. (Charles Tapley
+  Hoyt)
+
+- Allow to add raw LaTeX in sidebar via metadata.
+
+- Switch to `pandoc/latex:3.2.1`.
+
 ## Inara v1.1.4
 
 Released 2024-11-06.
