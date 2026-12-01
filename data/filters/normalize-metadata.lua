@@ -40,12 +40,17 @@ end
 
 
 function Meta (meta)
+  -- Reviewers given in the paper's frontmatter; see below.
+  local frontmatter_reviewers = meta.reviewers
+  local reviewers_from_info_file = false
+
   -- read values from metadata file; values from that file take precedence
   -- except for authors and title
   if meta['article-info-file'] then
     for k, v in pairs(read_metadata(meta['article-info-file'])) do
       if k ~= 'authors' and k ~= 'title' then
         meta[k] = v
+        reviewers_from_info_file = reviewers_from_info_file or k == 'reviewers'
       end
     end
   end
@@ -60,9 +65,14 @@ function Meta (meta)
   meta = normalize_authors(meta)
   meta.affiliation = meta.affiliations
 
-  -- Normalize reviewers: handles both old format (GitHub handles) and new
-  -- format (objects with name, orcid, url, etc.)
-  meta = normalize_reviewers(meta)
+  -- Normalize reviewers. Reviewers from the article info file (i.e., the
+  -- review issue) are authoritative; reviewer entries in the paper's
+  -- frontmatter can then only add names and ORCIDs to listed reviewers,
+  -- matched by GitHub handle.
+  meta = normalize_reviewers(
+    meta,
+    reviewers_from_info_file and frontmatter_reviewers or nil
+  )
 
   -- ensure 'article' table is available
   meta.article = meta.article or {}

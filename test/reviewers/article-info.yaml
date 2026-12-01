@@ -15,14 +15,12 @@ doi: '10.21105/joss.00000'
 software_repository_url: 'https://github.com/openjournals/inara'
 review_issue_id: '00000'
 review_editor: 'Jane Q. Doe'
-# Enhanced reviewer format with names and ORCIDs
 reviewers:
-  - name: Single Source Publishing
-    orcid: 0000-0001-2345-6789
-  - given-names: Ilona
-    surname: Silverwood
-    orcid: 0000-0002-1825-0097
-  - name: Name Only Reviewer
+  - '@JaneSmith'
+  - '@jdoe'
+  - '@NoDetails'
+  - '@NameOnly'
+  - '@BadOrcid'
 volume: '0'
 issue: '5'
 year: '2020'

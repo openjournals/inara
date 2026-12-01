@@ -123,45 +123,119 @@ local function normalize_orcid (orcid)
     or nil
 end
 
-return function (meta)
-  local reviewers = meta.reviewers or List()
-  local normalized_reviewers = List()
-
-  for i, reviewer in ipairs(reviewers) do
-    local reviewer_obj
-
-    -- Handle old format: simple string (GitHub handle)
-    if type(reviewer) == 'string' or type(reviewer) == 'Inlines' then
-      local handle = stringify(reviewer):gsub('^@', '')
-      reviewer_obj = {
-        name = '@' .. handle,
-        url = 'https://github.com/' .. handle,
-        github = handle
-      }
-    -- Handle new format: table with name and optional orcid
-    elseif type(reviewer) == 'table' then
-      reviewer_obj = reviewer
-
-      -- Normalize name if present
-      if reviewer_obj.name or reviewer_obj['given-names'] or reviewer_obj.surname or
-         reviewer_obj.given or reviewer_obj.first or reviewer_obj.firstname or
-         reviewer_obj.last or reviewer_obj.lastname or reviewer_obj.family then
-        local name_data = normalize_name(reviewer_obj)
-        for k, v in pairs(name_data) do
-          reviewer_obj[k] = v
-        end
+--- Strip whitespace and a leading `@` from a GitHub handle.
+local function normalize_handle (handle)
+  -- In the paper's frontmatter, `@handle` is parsed as a citation, and
+  -- citeproc has already replaced its text by the time this filter runs;
+  -- the citation id still holds the handle.
+  if type(handle) == 'Inlines' then
+    for _, inline in ipairs(handle) do
+      if inline.t == 'Cite' then
+        return inline.citations[1].id
       end
+    end
+  end
+  local h = stringify(handle):gsub('^%s+', ''):gsub('%s+$', ''):gsub('^@', '')
+  return h
+end
 
-      -- Validate and normalize ORCID
-      if reviewer_obj.orcid then
-        reviewer_obj.orcid = normalize_orcid(reviewer_obj.orcid)
+local function warn (msg)
+  if pandoc.log and pandoc.log.warn then
+    pandoc.log.warn(msg)
+  else
+    io.stderr:write('[WARNING] ' .. msg .. '\n')
+  end
+end
+
+--- Normalize a single reviewer into a table with the fields
+--
+-- `name`: display name; defaults to `@<github>` if only a handle is known
+-- `github`: GitHub handle without the leading `@` (optional)
+-- `orcid`: validated ORCID (optional; dropped if invalid)
+--
+-- A plain string is treated as a GitHub handle.
+local function normalize_reviewer (reviewer)
+  if type(reviewer) == 'string' or type(reviewer) == 'Inlines' then
+    local handle = normalize_handle(reviewer)
+    return {name = '@' .. handle, github = handle}
+  elseif type(reviewer) ~= 'table' then
+    return nil
+  end
+
+  if reviewer.github then
+    reviewer.github = normalize_handle(reviewer.github)
+  end
+
+  if reviewer.name or reviewer['given-names'] or reviewer.surname or
+     reviewer.given or reviewer.given_name or reviewer.first or
+     reviewer.firstname or reviewer.family or reviewer.family_name or
+     reviewer.last or reviewer.lastname or reviewer.literal then
+    local name_data = normalize_name(reviewer)
+    for k, v in pairs(name_data) do
+      reviewer[k] = v
+    end
+  end
+  if (not reviewer.name or reviewer.name == '') and reviewer.github then
+    reviewer.name = '@' .. reviewer.github
+  end
+
+  if reviewer.orcid then
+    reviewer.orcid = normalize_orcid(reviewer.orcid)
+  end
+
+  return reviewer
+end
+
+--- Normalize `meta.reviewers`.
+--
+-- If `details` is given, `meta.reviewers` is the authoritative list of
+-- who reviewed the paper (from the review issue, via the article info
+-- file). Entries in `details` (the paper's frontmatter) only add a name
+-- and ORCID to a listed reviewer, matched case-insensitively on their
+-- `github` handle; entries that match no listed reviewer are ignored.
+--
+-- Without `details`, `meta.reviewers` is used as-is.
+return function (meta, details)
+  local reviewers = List()
+  for _, reviewer in ipairs(meta.reviewers or {}) do
+    local normalized = normalize_reviewer(reviewer)
+    if normalized then
+      reviewers:insert(normalized)
+    end
+  end
+
+  if details then
+    local by_handle = {}
+    for _, detail in ipairs(details) do
+      local normalized = normalize_reviewer(detail)
+      if normalized and normalized.github then
+        by_handle[normalized.github:lower()] = normalized
+      elseif normalized then
+        warn('Ignoring reviewer details for ' .. (normalized.name or '?') ..
+             ': entries need a `github` handle.')
       end
     end
 
-    normalized_reviewers:insert(reviewer_obj)
+    for i, reviewer in ipairs(reviewers) do
+      local key = reviewer.github and reviewer.github:lower()
+      local detail = key and by_handle[key]
+      if detail then
+        -- keep the handle as given in the review issue
+        detail.github = reviewer.github
+        if detail.name:lower() == '@' .. key then
+          detail.name = '@' .. reviewer.github
+        end
+        reviewers[i] = detail
+        by_handle[key] = nil
+      end
+    end
+
+    for handle, _ in pairs(by_handle) do
+      warn('Ignoring reviewer details for @' .. handle ..
+           ': not listed as a reviewer of this paper.')
+    end
   end
 
-  meta.reviewers = normalized_reviewers
-
+  meta.reviewers = reviewers
   return meta
 end

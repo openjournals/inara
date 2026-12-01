@@ -2,120 +2,72 @@
 title: Reviewer Credits
 ---
 
-Reviewers can be credited for their work in the published paper by including their names and ORCIDs in the metadata.
+By default, reviewers are listed in the published paper by their GitHub
+handle, linking to their GitHub profile. Authors can add reviewers' full
+names and ORCIDs to the paper's YAML frontmatter, so that reviewers are
+credited by name, with a link to their ORCID profile.
 
-**Important:** This reviewer information must be added to the paper's YAML frontmatter by the paper authors (or reviewers themselves) after the review process is complete but before the paper is published. The system does not automatically extract reviewer information from the review process.
+**Who is listed is decided by the review issue, not by the paper.** The
+list of reviewers always comes from the review (it is passed to Inara by
+the editorial bot). Entries in the frontmatter can only add a name and
+ORCID to a reviewer on that list, matched by GitHub handle. Entries for
+anyone else are ignored, with a warning.
 
-**Note:** This feature displays reviewer credits in the published paper with ORCID badges (similar to authors) and links to ORCID profiles. However, we are not ORCID members (membership would nearly double our annual operating budget), so we cannot automatically update reviewers' ORCID records with their peer review activities. Reviewers who wish to add these reviews to their ORCID record must do so manually.
+Reviewer names and ORCIDs must be added by the authors (with the
+reviewers' consent) after the review is complete, and before the paper
+is published.
 
-## Basic Usage
+**Note:** we are not ORCID members, so we cannot add peer review
+activities to reviewers' ORCID records. Reviewers who want this on their
+ORCID record must add it themselves.
 
-Add reviewers to your paper's YAML frontmatter:
+## Usage
 
-```yaml
-reviewers:
-  - name: Jane Smith
-    orcid: 0000-0001-2345-6789
-  - name: John Doe
-    orcid: 0000-0002-3456-7890
-```
-
-The `name` field is required. The `orcid` field is optional but recommended for proper academic credit.
-
-## Name Formats
-
-Reviewer names support the same flexible formats as author names:
-
-### Simple Name
-
-```yaml
-reviewers:
-  - name: Jane Smith
-    orcid: 0000-0001-2345-6789
-```
-
-### Structured Name Parts
-
-You can specify given names and surname separately, just like for authors:
+Add a `reviewers` list to the paper's frontmatter, with one entry per
+reviewer who wants to be credited by name. Each entry needs the
+reviewer's GitHub handle as `github`:
 
 ```yaml
 reviewers:
-  - given-names: John
+  - github: janesmith
+    name: Jane Smith
+    orcid: 0000-0002-1825-0097
+  - github: jdoe
+    given-names: John
     surname: Doe
-    orcid: 0000-0002-3456-7890
+    orcid: 0000-0001-5109-3700
 ```
 
-The following name field aliases are supported (same as for authors):
+- `github` (required): the reviewer's GitHub handle. Matching ignores
+  case, and a leading `@` is optional (but best omitted, since pandoc
+  reads `@name` as a citation and warns about it).
+- `name`, or `given-names` and `surname`: the reviewer's name. The same
+  formats and aliases as for authors are supported:
+  - Given names: `given-names`, `given`, `given_name`, `first`,
+    `firstname`
+  - Surname: `surname`, `family`, `family_name`, `last`, `lastname`
+- `orcid` (optional): either `0000-0002-1825-0097` or
+  `https://orcid.org/0000-0002-1825-0097`. ORCIDs are checked with
+  their checksum; an invalid ORCID is dropped, and the reviewer is
+  listed without one.
 
-- **Given names**: `given-names`, `given`, `given_name`, `first`, `firstname`
-- **Surname**: `surname`, `family`, `family_name`, `last`, `lastname`
-
-### Name Only (No ORCID)
-
-Reviewers can be listed without an ORCID. In this case, the name will appear as plain text without a link:
-
-```yaml
-reviewers:
-  - name: Jane Smith
-```
-
-## ORCID Support
-
-ORCIDs are validated using checksum verification. You can provide ORCIDs in either format:
-
-- Full URL: `https://orcid.org/0000-0001-2345-6789`
-- With dashes: `0000-0001-2345-6789`
-
-Invalid ORCIDs will be silently ignored and not displayed in the output.
-
-When a valid ORCID is provided:
-- The reviewer's name becomes a hyperlink to their ORCID profile
-- The ORCID badge (iD icon) appears next to their name
-- Both the name and badge link to the same ORCID profile
-
-## Complete Example
-
-```yaml
----
-title: My Research Paper
-authors:
-  - name: Research Author
-    orcid: 0000-0002-9455-0796
-reviewers:
-  - name: Jane Smith
-    orcid: 0000-0001-2345-6789
-  - given-names: John
-    surname: Doe
-    orcid: 0000-0002-3456-7890
-  - name: Anonymous Reviewer
----
-
-# Summary
-
-Your paper content here...
-```
+Reviewers without a frontmatter entry are listed by GitHub handle, as
+before.
 
 ## Output
 
-In the generated PDF, reviewers are displayed in the sidebar:
+In the PDF sidebar, each reviewer is shown as follows:
 
-**With ORCID:**
-```
-Reviewers:
-• Jane Smith iD
-• John Doe iD
-```
-(Name and iD icon both link to ORCID profile)
+| Frontmatter entry      | Shown as             | Links to        |
+|------------------------|----------------------|-----------------|
+| name and valid ORCID   | name and ORCID badge | ORCID profile   |
+| name, no valid ORCID   | name                 | GitHub profile  |
+| none                   | `@handle`            | GitHub profile  |
 
-**Without ORCID:**
-```
-Reviewers:
-• Review Name (no ORCID)
-```
-(Plain text, no link)
+## Previewing locally
 
-## Backward Compatibility
-
-The existing workflow where reviewers are provided via external article-info metadata files continues to work without any changes. In this legacy mode, reviewers are specified as GitHub handles (e.g., `@reviewer1`) and link to GitHub profiles.
-
-This enhanced format is only used when reviewers are explicitly added to the paper's YAML frontmatter.
+When a paper is built without review metadata (for example, with the
+Open Journals draft PDF action in the authors' own repository), there
+is no review issue to check against, so all frontmatter entries are
+shown as given. Builds by the editorial bot always use the reviewers
+from the review issue.

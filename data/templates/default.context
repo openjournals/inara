@@ -438,18 +438,14 @@ $endif$
 
   {Reviewers}\\
 $for(reviewers)$
-$if(reviewers.name)$
-  $-- New format: reviewer object with name and optional orcid
 $if(reviewers.orcid)$
-  \useURL[reviewer-$i$][https://orcid.org/$reviewers.orcid$][][$reviewers.name$]
-  \from[reviewer-$i$] \orcidlink{$reviewers.orcid$}
+  \useURL[reviewer-$reviewers.orcid$][https://orcid.org/$reviewers.orcid$][][$reviewers.name$]
+  \from[reviewer-$reviewers.orcid$]
+$elseif(reviewers.github)$
+  \useURL[reviewer-$reviewers.github$][https://github.com/$reviewers.github$][][$reviewers.name$]
+  \from[reviewer-$reviewers.github$]
 $else$
   $reviewers.name$
-$endif$
-$else$
-  $-- Old format: simple string (GitHub handle)
-  \useURL[reviewer-$i$][https://github.com/$reviewers$][][@$reviewers$]
-  \from[reviewer-$i$]
 $endif$
 $sep$\\
 $endfor$
