@@ -6,11 +6,15 @@ on:
     paths:
       - 'example/*'
       - 'data/templates/*'
+      - 'data/filters/**'
+      - 'test/reviewers/*'
       - "Dockerfile"
   pull_request:
     paths:
       - 'example/*'
       - 'data/templates/*'
+      - 'data/filters/**'
+      - 'test/reviewers/*'
       - "Dockerfile"
     # Build, but don't push on pull requests
 
@@ -70,3 +74,19 @@ jobs:
             example/paper.pdf
             example/paper.tex
             example/paper.preprint.tex 
+
+      - name: Build production PDF with reviewer credits
+        run: >-
+          docker run \
+              --volume "$(pwd):/data" \
+              --user "$(id -u):$(id -g)" \
+              inara:edgiest \
+              -o "tex,pdf" -p -m test/reviewers/article-info.yaml test/reviewers/paper.md
+
+      - name: Upload reviewer credits PDF
+        uses: actions/upload-artifact@v4
+        with:
+          name: reviewer-credits
+          path: |
+            test/reviewers/paper.pdf
+            test/reviewers/paper.tex

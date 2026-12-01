@@ -111,8 +111,8 @@ INARA_TEST_CMD = docker run --rm \
 # which the dockerfile creates
 # INARA_TEST_CMD = SOURCE_DATE_EPOCH=1234567890 JOURNAL=joss OPENJOURNALS_PATH=$(MAKEFILE_DIR) sh scripts/entrypoint.sh
 
-.PHONY: test test-golden-draft test-golden-pub
-test: test-golden-draft test-golden-pub
+.PHONY: test test-golden-draft test-golden-pub test-reviewers
+test: test-golden-draft test-golden-pub test-reviewers
 test-golden-draft: \
 	test-draft-crossref \
 	test-draft-jats \
@@ -123,6 +123,12 @@ test-golden-pub: \
 	test-pub-jats \
 	test-pub-tex \
 	test-pub-preprint
+
+# Reviewers listed in the article info file (the review issue) are shown;
+# reviewer entries in the paper's frontmatter add names and ORCIDs.
+test-reviewers:
+	$(INARA_TEST_CMD) -m test/reviewers/article-info.yaml -o tex test/reviewers/paper.md -p
+	sh test/reviewers/check.sh test/reviewers/paper.tex test/reviewers/expected-reviewers.tex
 
 .PHONY: test-pub-jats test-pub-preprint test-pub-%
 test-pub-jats:

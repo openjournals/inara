@@ -8,6 +8,10 @@ local normalize_authors = dofile(
   path.join{scriptdir, 'normalize', 'authors.lua'}
 )
 
+local normalize_reviewers = dofile(
+  path.join{scriptdir, 'normalize', 'reviewers.lua'}
+)
+
 local List = require 'pandoc.List'
 local stringify = pandoc.utils.stringify
 
@@ -36,12 +40,17 @@ end
 
 
 function Meta (meta)
+  -- Reviewers given in the paper's frontmatter; see below.
+  local frontmatter_reviewers = meta.reviewers
+  local reviewers_from_info_file = false
+
   -- read values from metadata file; values from that file take precedence
   -- except for authors and title
   if meta['article-info-file'] then
     for k, v in pairs(read_metadata(meta['article-info-file'])) do
       if k ~= 'authors' and k ~= 'title' then
         meta[k] = v
+        reviewers_from_info_file = reviewers_from_info_file or k == 'reviewers'
       end
     end
   end
@@ -55,6 +64,15 @@ function Meta (meta)
   -- to keep track of equal contributors and corresponding authors.
   meta = normalize_authors(meta)
   meta.affiliation = meta.affiliations
+
+  -- Normalize reviewers. Reviewers from the article info file (i.e., the
+  -- review issue) are authoritative; reviewer entries in the paper's
+  -- frontmatter can then only add names and ORCIDs to listed reviewers,
+  -- matched by GitHub handle.
+  meta = normalize_reviewers(
+    meta,
+    reviewers_from_info_file and frontmatter_reviewers or nil
+  )
 
   -- ensure 'article' table is available
   meta.article = meta.article or {}
@@ -77,11 +95,6 @@ function Meta (meta)
       or 'N/A'
     -- unset base key
     meta[basekey] = nil
-  end
-
-  -- Remove leading '@' from reviewers
-  for i, reviewer in ipairs(meta.reviewers) do
-    meta.reviewers[i] = stringify(reviewer):gsub('^@', '')
   end
 
   -- Unset author notes unless it contains values: The existence of this
