@@ -70,3 +70,19 @@ jobs:
             example/paper.pdf
             example/paper.tex
             example/paper.preprint.tex 
+
+      - name: Build production PDF with reviewer credits
+        run: >-
+          docker run \
+              --volume "$(pwd):/data" \
+              --user "$(id -u):$(id -g)" \
+              inara:edgiest \
+              -o "tex,pdf" -p -m test/metadata-reviewers-enhanced.yaml example/paper.md
+
+      - name: Upload reviewer credits PDF
+        uses: actions/upload-artifact@v4
+        with:
+          name: reviewer-credits
+          path: |
+            example/paper.pdf
+            example/paper.tex

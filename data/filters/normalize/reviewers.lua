@@ -32,7 +32,7 @@ local to_name_table = {
   Blocks = parse_name,
   string = parse_name,
   table = function (t)
-    name = t.name or t.literal
+    local name = t.name or t.literal
     t.literal = nil
     t.name = name and stringify(name) or nil
     return t
@@ -94,7 +94,7 @@ local function normalize_orcid (orcid)
   if not orcid then
     return nil
   end
-  orcid_str = stringify(orcid)
+  local orcid_str = stringify(orcid)
 
   -- Strictly speaking, an ORCID is an URL, but we allow users to
   -- omit schema and host. Keep the digits.
