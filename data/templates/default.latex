@@ -333,13 +333,7 @@ $if(joss)$
   \begin{itemize}
   \setlength\itemsep{0em}
   $for(reviewers)$
-  $if(reviewers.github)$
-  \item \href{https://github.com/$reviewers.github$}{@$reviewers.github$}
-  $elseif(reviewers.orcid)$
-  \item \href{https://orcid.org/$reviewers.orcid$}{$reviewers.name$}\,\orcidlink{${reviewers.orcid}}
-  $else$
-  \item $reviewers.name$
-  $endif$
+  \item $if(reviewers.github)$\href{https://github.com/$reviewers.github$}{@$reviewers.github$}$elseif(reviewers.orcid)$\href{https://orcid.org/$reviewers.orcid$}{$reviewers.name$}\,\orcidlink{${reviewers.orcid}}$else$$reviewers.name$$endif$
   $endfor$
   \end{itemize}
   $endif$
